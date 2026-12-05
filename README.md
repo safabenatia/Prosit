@@ -19,28 +19,32 @@ Implémentation des ateliers **Eureka Server** (Partie 1), **Observabilité avec
 ## Securite (atelier Keycloak)
 
 Tous les microservices sont securises en **OAuth2 Resource Server (JWT)** avec **Keycloak**.
+
+### Atelier 1 - Securisation des microservices (realm `Job_Board_Realm`)
 - Realm : `Job_Board_Realm`
 - Client : `candidat-service` (Direct Access Grants active pour les tests Postman)
 - Roles : `admin`, `user` (mappes vers `ROLE_admin` / `ROLE_user`)
 - Utilisateurs de test : `Ahmed` (admin) / `Amine` (user)
+- Config (chaque service) : `spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/certs`
+- Regles d'acces : public = `/actuator/**`, `/swagger-ui/**`, `/v3/api-docs/**`, `/eureka/**` ; lecture = `admin`/`user` ; ecriture = `admin`.
 
-Configuration (chaque service, `application.properties`) :
-`spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/certs`
+Obtenir un token (Postman, Direct Access Grant) :
+`POST http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/token`
+body (x-www-form-urlencoded) : `grant_type=password`, `client_id=candidat-service`, `username=Ahmed`, `password=<motdepasse>`
 
-Regles d'acces :
-- Public (sans token) : `/actuator/**`, `/swagger-ui/**`, `/v3/api-docs/**`, `/eureka/**` (dashboard/registration)
-- Lecture (GET) : roles `admin` ou `user`
-- Ecriture (POST/PUT/PATCH/DELETE) : role `admin`
+### Atelier 2 - Securisation de l'API Gateway (realm `JobBoardKeycloack`)
+L'API Gateway joue le role d'**OAuth2 Resource Server** : elle valide les tokens JWT emis par Keycloak avant d'autoriser l'acces aux microservices.
+- Realm : `JobBoardKeycloack` (ou le realm de votre choix)
+- Client : `gateway` (Root/Home/Admin URL : `http://localhost:8093` = port du Gateway dans l'atelier ; dans ce projet le Gateway ecoute sur `8086`)
+- Config gateway (`application.properties`) : `spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:<port-keycloak>/realms/JobBoardKeycloack`
+- `SecurityConfig` (WebFlux) : CSRF desactive, `/eureka/**` (et actuator/swagger) en `permitAll()`, le reste `authenticated()` + `oauth2ResourceServer().jwt()`.
+
+Obtenir un token (Postman, Client Credentials) : `Authorization` -> `OAuth 2.0`, Grant type `Client Credentials`, Access Token URL = `token_endpoint` du realm (Realm Settings -> Endpoints -> OpenID Endpoint Configuration), Client ID = `gateway`, Client Secret (onglet Credentials du client). Puis `GET http://localhost:8086/candidat` (ou `/candidats` selon la route) avec `Authorization: Bearer <token>`.
 
 Lancer Keycloak (exemple Docker) :
 ```powershell
 docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:25.0.0 start-dev
 ```
-
-Obtenir un token (Postman, Direct Access Grant) :
-`POST http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/token`
-body (x-www-form-urlencoded) : `grant_type=password`, `client_id=candidat-service`, `username=Ahmed`, `password=<motdepasse>`
-Puis appeler les APIs avec `Authorization: Bearer <access_token>`.
 
 ## Demarrage
 

@@ -21,6 +21,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * S?curit? de l'API Gateway (atelier Keycloak - s?curisation du Gateway).
+ * L'API Gateway joue le r?le d'OAuth2 Resource Server : elle valide les tokens JWT
+ * ?mis par Keycloak avant d'autoriser l'acc?s aux microservices.
+ */
 @Configuration
 @EnableWebFluxSecurity
 @EnableReactiveMethodSecurity
@@ -31,17 +36,19 @@ public class SecurityConfig {
         http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
-                        // Autoriser Actuator et le portail Swagger agr?g?
+                        // Autoriser Eureka, Actuator et le portail Swagger agr?g?
                         .pathMatchers(
+                                "/eureka/**",
                                 "/actuator/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/webjars/**",
                                 "/*/v3/api-docs",
-                                "/*/v3/api-docs/**"
+                                "/*/v3/api-docs/**",
+                                "/fallback/**"
                         ).permitAll()
-                        // Toutes les autres requ?tes n?cessitent un token
+                        // Toutes les autres requ?tes n?cessitent un token (acc?s aux microservices via Gateway)
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(grantedAuthoritiesExtractor())));
