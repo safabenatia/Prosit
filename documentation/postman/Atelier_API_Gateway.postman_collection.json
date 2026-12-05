@@ -1,0 +1,510 @@
+{
+  "info": {
+    "_postman_id": "7f3c2a10-9d4e-4b7a-8c21-6f5e0d9b1a42",
+    "name": "Atelier API Gateway - Tous les microservices",
+    "description": "Collection Postman de l'atelier API Gateway.\n\nToutes les requetes passent par l'entree unique : {{baseUrl}} = http://localhost:8086.\nLa Gateway redirige ensuite vers Eureka (lb://) en mode dynamique, ou vers les ports locaux en profil static.\n\nServices couverts : Candidat, Job, Candidature, Meeting, Notification.\nDocumentation agregee : http://localhost:8086/swagger-ui.html",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8086",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Documentation Swagger agregee",
+      "description": "Portail unique et documents OpenAPI exposes par la Gateway.",
+      "item": [
+        {
+          "name": "Portail Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/swagger-ui.html",
+            "description": "Portail Swagger unique qui regroupe Candidat, Job, Meeting et Notification."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le portail Swagger repond', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Configuration Swagger agregee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs/swagger-config",
+            "description": "Liste des URLs OpenAPI declarees dans springdoc.swagger-ui.urls."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La configuration Swagger est disponible', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().urls).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI Candidat via Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidat/v3/api-docs",
+            "description": "Route CANDIDAT-DOCS : /candidat/v3/api-docs est reecrit en /v3/api-docs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le document OpenAPI Candidat est servi par la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().paths).to.have.property('/api/candidates');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI Job via Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jobs/v3/api-docs",
+            "description": "Route JOB-DOCS : /jobs/v3/api-docs est reecrit en /v3/api-docs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le document OpenAPI Job est servi par la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().paths).to.have.property('/api/jobs');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI Meeting via Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meeting/v3/api-docs",
+            "description": "Route MEETING-DOCS : /meeting/v3/api-docs est reecrit en /v3/api-docs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le document OpenAPI Meeting est servi par la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI Notification via Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notification/v3/api-docs",
+            "description": "Route NOTIFICATION-DOCS : /notification/v3/api-docs est reecrit en /v3/api-docs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le document OpenAPI Notification est servi par la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Candidat (CANDIDAT)",
+      "description": "Port reel 8081, expose par la Gateway sous /candidat.",
+      "item": [
+        {
+          "name": "Lister les candidats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidat",
+            "description": "GET /candidat -> GET /api/candidates sur CANDIDAT."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La liste des candidats est renvoyee par le service Candidat', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtenir le candidat 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidat/1",
+            "description": "GET /candidat/1 -> GET /api/candidates/1. Retourne 404 si la base H2 est vide."
+          }
+        },
+        {
+          "name": "Creer un candidat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Badia\",\n  \"lastname\": \"Abouhdid\",\n  \"email\": \"badia.gateway@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/candidat",
+            "description": "POST /candidat -> POST /api/candidates. La reponse attendue est 201 Created."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le candidat est cree via la Gateway', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json()).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les offres via OpenFeign",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidat/jobs",
+            "description": "GET /candidat/jobs -> GET /api/candidates/jobs. Candidat appelle Job en synchrone via OpenFeign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Les offres sont renvoyees par Job via OpenFeign', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter un job aux favoris via OpenFeign",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/candidat/1/favorite-jobs/2",
+            "description": "POST /candidat/1/favorite-jobs/2 -> POST /api/candidates/1/favorite-jobs/2. Candidat verifie le job 2 aupres de Job via OpenFeign avant de l'enregistrer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le job est ajoute aux favoris', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les jobs favoris via OpenFeign",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidat/1/favorite-jobs",
+            "description": "GET /candidat/1/favorite-jobs -> GET /api/candidates/1/favorite-jobs. Chaque identifiant est resolu aupres de Job via OpenFeign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La liste des favoris est renvoyee', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Job (JOB)",
+      "description": "Port reel 8082, expose par la Gateway sous /jobs.",
+      "item": [
+        {
+          "name": "Lister les offres",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jobs",
+            "description": "GET /jobs -> GET /api/jobs sur JOB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La liste des offres est renvoyee par le service Job', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtenir l'offre 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/jobs/1",
+            "description": "GET /jobs/1 -> GET /api/jobs/1. Retourne 404 si l'offre n'existe pas."
+          }
+        },
+        {
+          "name": "Creer une offre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Java Spring Boot Developer\",\n  \"description\": \"Construire des microservices avec Spring Boot\",\n  \"available\": true,\n  \"date\": \"2026-12-02\",\n  \"categoryId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/jobs",
+            "description": "POST /jobs -> POST /api/jobs. Necessite une categorie existante (categoryId) et MySQL demarre."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('L offre est creee via la Gateway', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json()).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Candidature (CANDIDATURE)",
+      "description": "Port reel 8085, expose par la Gateway sous /candidature.",
+      "item": [
+        {
+          "name": "Hello Candidature",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidature/hello",
+            "description": "GET /candidature/hello -> GET /mic3/candidature/hello."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Candidature est joignable via la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.include('candidature');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Meeting (MEETING)",
+      "description": "Port reel 8083 (Node.js), expose par la Gateway sous /meeting.",
+      "item": [
+        {
+          "name": "Hello Meeting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meeting/hello",
+            "description": "GET /meeting/hello -> GET /api/meetings/hello."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Meeting est joignable via la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().message).to.include('meeting');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sante Meeting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/meeting/health",
+            "description": "Route MEETING-HEALTH : /meeting/health est reecrit en /health."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notification (NOTIFICATION)",
+      "description": "Port reel 8084 (Python/FastAPI), expose par la Gateway sous /notification.",
+      "item": [
+        {
+          "name": "Hello Notification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notification/hello",
+            "description": "GET /notification/hello -> GET /api/notifications/hello."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Notification est joignable via la Gateway', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().message).to.include('notification');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sante Notification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notification/health",
+            "description": "Route NOTIFICATION-HEALTH : /notification/health est reecrit en /health."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bonus - Circuit Breaker",
+      "description": "Verifie la reponse de repli utilisee si Candidat est indisponible.",
+      "item": [
+        {
+          "name": "Fallback Candidat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/fallback/candidat",
+            "description": "Reponse locale de la Gateway : degraded=true. Le CircuitBreaker l'utilise via forward:/fallback/candidat."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Le fallback Circuit Breaker repond', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.have.property('degraded', true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
