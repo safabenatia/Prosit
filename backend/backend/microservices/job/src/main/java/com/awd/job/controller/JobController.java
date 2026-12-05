@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -30,6 +31,7 @@ public class JobController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "List jobs", description = "Both filters are optional; newest jobs first.")
     @ApiResponse(responseCode = "200", description = "List of jobs")
     @ApiResponse(responseCode = "404", description = "Category not found",
@@ -41,6 +43,7 @@ public class JobController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Get a job by id")
     @ApiResponse(responseCode = "200", description = "Job found")
     @ApiResponse(responseCode = "404", description = "Job not found",
@@ -50,6 +53,7 @@ public class JobController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Create a job")
     @ApiResponse(responseCode = "201", description = "Job created")
     @ApiResponse(responseCode = "400", description = "Invalid input",
@@ -64,6 +68,7 @@ public class JobController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Update a job")
     @ApiResponse(responseCode = "200", description = "Job updated")
     @ApiResponse(responseCode = "400", description = "Invalid input",
@@ -76,6 +81,7 @@ public class JobController {
     }
 
     @PatchMapping("/{id}/availability")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Open or close a job")
     @ApiResponse(responseCode = "200", description = "Availability changed")
     @ApiResponse(responseCode = "404", description = "Job not found",
@@ -87,6 +93,7 @@ public class JobController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Delete a job")
     @ApiResponse(responseCode = "204", description = "Job deleted")
     @ApiResponse(responseCode = "404", description = "Job not found",

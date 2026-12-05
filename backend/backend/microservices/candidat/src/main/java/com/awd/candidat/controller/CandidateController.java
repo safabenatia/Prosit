@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -33,6 +34,7 @@ public class CandidateController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "List all candidates")
     @ApiResponse(responseCode = "200", description = "List of candidates")
     public List<CandidateResponse> findAll() {
@@ -40,6 +42,7 @@ public class CandidateController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Get a candidate by id")
     @ApiResponse(responseCode = "200", description = "Candidate found")
     @ApiResponse(responseCode = "404", description = "Candidate not found",
@@ -49,6 +52,7 @@ public class CandidateController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Create a candidate", description = "The address is optional and is created together with the candidate.")
     @ApiResponse(responseCode = "201", description = "Candidate created")
     @ApiResponse(responseCode = "400", description = "Invalid input",
@@ -63,6 +67,7 @@ public class CandidateController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Update a candidate",
             description = "Updates the candidate's fields. If an address is given, it updates the current address or creates one.")
     @ApiResponse(responseCode = "200", description = "Candidate updated")
@@ -78,6 +83,7 @@ public class CandidateController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Delete a candidate", description = "Also deletes the candidate's address.")
     @ApiResponse(responseCode = "204", description = "Candidate deleted")
     @ApiResponse(responseCode = "404", description = "Candidate not found",
@@ -87,6 +93,7 @@ public class CandidateController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("hasRole('admin')")
     @PutMapping("/{id}/address/{addressId}")
     @Operation(summary = "Assign an existing address to a candidate")
     @ApiResponse(responseCode = "200", description = "Address assigned")
@@ -99,6 +106,7 @@ public class CandidateController {
         return candidateService.assignAddress(id, addressId);
     }
 
+    @PreAuthorize("hasRole('admin')")
     @DeleteMapping("/{id}/address")
     @Operation(summary = "Unlink the candidate's address", description = "The address itself is kept.")
     @ApiResponse(responseCode = "200", description = "Address unlinked")
@@ -110,6 +118,7 @@ public class CandidateController {
 
     // ---------- Communication synchrone avec Job (OpenFeign) ----------
 
+    @PreAuthorize("hasAnyRole('admin','user')")
     @GetMapping("/jobs")
     @Operation(summary = "List the jobs of the Job microservice",
             description = "Synchronous call to Job through OpenFeign. Nothing is persisted in Candidat.")
@@ -120,6 +129,7 @@ public class CandidateController {
         return candidateService.getJobs();
     }
 
+    @PreAuthorize("hasAnyRole('admin','user')")
     @GetMapping("/jobs/{id}")
     @Operation(summary = "Get a job of the Job microservice by id")
     @ApiResponse(responseCode = "200", description = "Job found")
@@ -131,6 +141,7 @@ public class CandidateController {
         return candidateService.getJobById(id);
     }
 
+    @PreAuthorize("hasAnyRole('admin','user')")
     @GetMapping("/{id}/favorite-jobs")
     @Operation(summary = "List the candidate's favorite jobs",
             description = "Each favorite id is resolved through OpenFeign against the Job microservice.")
@@ -142,6 +153,7 @@ public class CandidateController {
         return candidateService.getFavoriteJobs(id);
     }
 
+    @PreAuthorize("hasAnyRole('admin','user')")
     @PostMapping("/{id}/favorite-jobs/{jobId}")
     @Operation(summary = "Save a job as favorite for the candidate",
             description = "The job is checked through OpenFeign before being saved.")

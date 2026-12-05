@@ -16,10 +16,36 @@ Implémentation des ateliers **Eureka Server** (Partie 1), **Observabilité avec
 | Meeting | Node.js / Express | 8083 | `MEETING` | `eureka-js-client`, `/health`, `/info` |
 | Notification | Python / FastAPI | 8084 | `NOTIFICATION` | `py-eureka-client`, `/health`, `/info` |
 
-## Démarrage
+## Securite (atelier Keycloak)
 
-Ordre recommandé : **RabbitMQ** (atelier 4) → **MySQL** (XAMPP/WAMP) → **Eureka Server** →
-**Candidat** (déclare `jobQueue`) → **Candidature / Job** → **Meeting / Notification** → **API Gateway**.
+Tous les microservices sont securises en **OAuth2 Resource Server (JWT)** avec **Keycloak**.
+- Realm : `Job_Board_Realm`
+- Client : `candidat-service` (Direct Access Grants active pour les tests Postman)
+- Roles : `admin`, `user` (mappes vers `ROLE_admin` / `ROLE_user`)
+- Utilisateurs de test : `Ahmed` (admin) / `Amine` (user)
+
+Configuration (chaque service, `application.properties`) :
+`spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/certs`
+
+Regles d'acces :
+- Public (sans token) : `/actuator/**`, `/swagger-ui/**`, `/v3/api-docs/**`, `/eureka/**` (dashboard/registration)
+- Lecture (GET) : roles `admin` ou `user`
+- Ecriture (POST/PUT/PATCH/DELETE) : role `admin`
+
+Lancer Keycloak (exemple Docker) :
+```powershell
+docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:25.0.0 start-dev
+```
+
+Obtenir un token (Postman, Direct Access Grant) :
+`POST http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/token`
+body (x-www-form-urlencoded) : `grant_type=password`, `client_id=candidat-service`, `username=Ahmed`, `password=<motdepasse>`
+Puis appeler les APIs avec `Authorization: Bearer <access_token>`.
+
+## Demarrage
+
+Ordre recommande : **Keycloak** -> **RabbitMQ** (atelier 4) -> **MySQL** (XAMPP/WAMP) -> **Eureka Server** ->
+**Candidat** (declare `jobQueue`) -> **Candidature / Job** -> **Meeting / Notification** -> **API Gateway**.
 
 ```powershell
 # 0. RabbitMQ (atelier 4) : service Windows ou console

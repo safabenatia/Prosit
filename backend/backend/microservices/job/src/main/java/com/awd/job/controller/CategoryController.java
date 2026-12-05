@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -34,6 +35,7 @@ public class CategoryController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "List all categories")
     @ApiResponse(responseCode = "200", description = "List of categories")
     public List<CategoryResponse> findAll() {
@@ -41,6 +43,7 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Get a category by id")
     @ApiResponse(responseCode = "200", description = "Category found")
     @ApiResponse(responseCode = "404", description = "Category not found",
@@ -59,6 +62,7 @@ public class CategoryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Create a category")
     @ApiResponse(responseCode = "201", description = "Category created")
     @ApiResponse(responseCode = "400", description = "Invalid input",
@@ -73,6 +77,7 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Update a category")
     @ApiResponse(responseCode = "200", description = "Category updated")
     @ApiResponse(responseCode = "400", description = "Invalid input",

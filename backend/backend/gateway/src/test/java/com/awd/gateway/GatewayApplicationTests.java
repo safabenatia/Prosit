@@ -15,7 +15,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "spring.profiles.active=static")
+@SpringBootTest(properties = {
+        "spring.profiles.active=static",
+        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/realms/Job_Board_Realm/protocol/openid-connect/certs"
+})
 class GatewayApplicationTests {
 
     @Autowired

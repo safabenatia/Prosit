@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -30,6 +31,7 @@ public class AddressController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "List all addresses")
     @ApiResponse(responseCode = "200", description = "List of addresses")
     public List<AddressResponse> findAll() {
@@ -37,6 +39,7 @@ public class AddressController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('admin','user')")
     @Operation(summary = "Get an address by id")
     @ApiResponse(responseCode = "200", description = "Address found")
     @ApiResponse(responseCode = "404", description = "Address not found",
@@ -46,6 +49,7 @@ public class AddressController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Create an address", description = "Creates an address not yet linked to any candidate.")
     @ApiResponse(responseCode = "201", description = "Address created")
     @ApiResponse(responseCode = "400", description = "Invalid input",
@@ -58,6 +62,7 @@ public class AddressController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('admin')")
     @Operation(summary = "Update an address")
     @ApiResponse(responseCode = "200", description = "Address updated")
     @ApiResponse(responseCode = "400", description = "Invalid input",

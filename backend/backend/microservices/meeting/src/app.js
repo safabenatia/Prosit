@@ -3,6 +3,7 @@ const swaggerUi = require('swagger-ui-express');
 const openapiSpec = require('./config/swagger');
 const meetingRoutes = require('./routes/meeting.routes');
 const healthRoutes = require('./routes/health.routes');
+const { keycloakAuth } = require('./middleware/keycloakAuth');
 
 const app = express();
 
@@ -14,6 +15,9 @@ app.use('/', healthRoutes);
 // ---- Swagger documentation ----
 app.get('/v3/api-docs', (req, res) => res.json(openapiSpec));
 app.use('/swagger-ui', swaggerUi.serve, swaggerUi.setup(openapiSpec));
+
+// ---- Keycloak security (OAuth2 / JWT) ----
+app.use(keycloakAuth);
 
 // ---- API routes ----
 app.use('/api/meetings', meetingRoutes);

@@ -1,5 +1,6 @@
 package esprit.canditature;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CandidatureRestApi {
 
     @GetMapping("/hello")
+    @PreAuthorize("hasAnyRole('admin','user')")
     public String sayHello() {
         return "Hello Im microservice 3!";
     }
