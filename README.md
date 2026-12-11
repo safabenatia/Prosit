@@ -306,6 +306,9 @@ backend\backend\eureka\mvnw.cmd -f backend\backend\microservices\job\pom.xml -Ds
 # Depuis la racine du dépôt
 docker compose build eureka-server gateway candidat job
 
+# Variante sans build : récupérer les images déjà publiées sur Docker Hub
+docker compose pull eureka-server gateway candidat job
+
 # Stack réduite (images publiées + infrastructure) : Eureka, Candidat, Job, Gateway, MySQL, RabbitMQ
 docker compose up -d eureka-server mysql rabbitmq candidat job gateway
 docker compose ps
