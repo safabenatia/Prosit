@@ -1,8 +1,8 @@
 # Architecture Web Distribuée — Projet Microservices
 
 Implémentation des ateliers **Eureka Server** (Partie 1), **Observabilité avec Spring Boot Actuator**
-(Partie 2), **Implementation_API_Gateway** (Partie 3) et **Communication entre microservices**
-(Partie 4 : OpenFeign + RabbitMQ).
+(Partie 2), **Implementation_API_Gateway** (Partie 3), **Communication entre microservices**
+(Partie 4 : OpenFeign + RabbitMQ) et **Docker Compose** (application multi-conteneurs).
 
 ## Architecture
 
@@ -257,6 +257,133 @@ $env:PORT=8094; python -m uvicorn app.main:app --port 8094
 
 Chaque instance possède un `instanceId` unique et apparaît séparément dans Eureka.
 
+## Docker Compose (atelier « Application multi-conteneurs »)
+
+Deux fichiers décrivent la stack à la racine du dépôt :
+
+| Fichier | Usage |
+|---|---|
+| `docker-compose.yml` | Build local + run de tous les services (Eureka, Gateway, Candidat, Job, Candidature, Meeting, Notification, MySQL, RabbitMQ, Keycloak). |
+| `docker-compose.killercoda.yml` | Variante sans `build:` pour KillerCoda : uniquement les images publiées et leurs dépendances. |
+
+Chaque module possède son `Dockerfile` et son `.dockerignore` (contexte limité au JAR ou aux sources utiles).
+
+### Images publiées sur Docker Hub
+
+Compte Docker Hub utilisé : `safaattia`.
+
+| Service | Image |
+|---|---|
+| Eureka Server | `safaattia/eureka:1.0` |
+| API Gateway | `safaattia/gateway:1.0` |
+| Candidat | `safaattia/candidat:1.0` |
+| Job | `safaattia/job:1.0` |
+
+> Pour un autre compte, remplacer `safaattia` dans les deux fichiers Compose et dans les commandes ci-dessous.
+
+Les services **Candidature**, **Meeting** et **Notification** restent dans `docker-compose.yml` avec un `build:` local, sans image publiée (stack réduite). Ils se construisent avec `docker compose build` si nécessaire.
+
+### Prérequis : construire les JAR
+
+Les `Dockerfile` Java copient le JAR déjà construit (`target/*.jar`, ignoré par Git). Il faut donc lancer Maven avant le build Docker :
+
+```powershell
+mvn -f backend/backend/eureka/pom.xml -DskipTests package
+mvn -f backend/backend/gateway/pom.xml -DskipTests package
+mvn -f backend/backend/microservices/candidat/pom.xml -DskipTests package
+mvn -f backend/backend/microservices/job/pom.xml -DskipTests package
+```
+
+Sans `mvn` dans le `PATH`, utiliser le wrapper du module Eureka :
+
+```powershell
+backend\backend\eureka\mvnw.cmd -f backend\backend\microservices\job\pom.xml -DskipTests package
+```
+
+### Construire et lancer
+
+```powershell
+# Depuis la racine du dépôt
+docker compose build eureka-server gateway candidat job
+
+# Stack réduite (images publiées + infrastructure) : Eureka, Candidat, Job, Gateway, MySQL, RabbitMQ
+docker compose up -d eureka-server mysql rabbitmq candidat job gateway
+docker compose ps
+
+# Stack complète (ajoute Candidature, Meeting, Notification et Keycloak)
+docker compose up -d --build
+```
+
+Vérifications :
+
+| Service | URL |
+|---|---|
+| Eureka (API) | http://localhost:8761/eureka/apps |
+| Candidat | http://localhost:8081/actuator/health · Swagger : http://localhost:8081/swagger-ui.html |
+| Job | http://localhost:8082/actuator/health · Swagger : http://localhost:8082/swagger-ui.html |
+| Gateway | http://localhost:8086/swagger-ui.html |
+| RabbitMQ | http://localhost:15672 (`guest` / `guest`) |
+| Keycloak | http://localhost:8099 (`admin` / `admin`) |
+| MySQL | `localhost:3306`, base `job_db`, `root` / `root` |
+
+Arrêt / nettoyage :
+
+```powershell
+docker compose down       # conserve le volume MySQL
+docker compose down -v    # supprime aussi les données MySQL
+docker compose logs -f job
+```
+
+Dans les conteneurs, les URL sont résolues par le réseau Compose : `eureka-server:8761`,
+`mysql:3306`, `rabbitmq:5672`, `job:8082`, `keycloak:8099`. Les valeurs de `application.properties`
+restent inchangées pour le lancement hors Docker ; les surcharges sont passées par variables
+d'environnement (`EUREKA_CLIENT_SERVICEURL_DEFAULTZONE`, `SPRING_DATASOURCE_URL`,
+`SPRING_RABBITMQ_HOST`, `JOB_SERVICE_URL`, `..._JWK_SET_URI`).
+
+Si un MySQL local (XAMPP/WAMP) occupe déjà le port 3306, remplacer le mapping par `"3307:3306"`
+dans `docker-compose.yml`.
+
+### Keycloak : importer le realm
+
+Les services pointent vers le realm `Job_Board_Realm` (`http://keycloak:8099/realms/Job_Board_Realm/...`).
+Après le démarrage de Keycloak :
+
+1. Ouvrir http://localhost:8099 et se connecter avec `admin` / `admin`.
+2. `Create realm` → `Browse` → sélectionner l'export JSON du realm (`Job_Board_Realm-export.json`).
+3. Conserver le nom `Job_Board_Realm` puis `Create`.
+
+Pour produire l'export depuis un Keycloak local (arrêté) :
+
+```powershell
+kc.bat export --realm Job_Board_Realm --file Job_Board_Realm-export.json
+```
+
+Les endpoints publics (`/actuator/**`, `/swagger-ui/**`, `/v3/api-docs/**`) restent accessibles sans token,
+ce qui permet de vérifier la stack même avant l'import du realm.
+
+### Publier les images
+
+```powershell
+docker login
+docker compose push eureka-server gateway candidat job
+# équivalent manuel :
+# docker push safaattia/eureka:1.0
+# docker push safaattia/gateway:1.0
+# docker push safaattia/candidat:1.0
+# docker push safaattia/job:1.0
+```
+
+### KillerCoda (cloud)
+
+1. Ouvrir https://killercoda.com/ → Playgrounds → Ubuntu.
+2. Créer `docker-compose.killercoda.yml` (copier le fichier du dépôt, ou coller son contenu).
+3. Lancer `docker compose -f docker-compose.killercoda.yml up -d`, puis `docker ps`.
+4. Menu **Traffic / Ports** → tester par exemple `8761` (Eureka), `8086` (Gateway), `8081` (Candidat), `8082` (Job).
+
+Le fichier `docker-compose.killercoda.yml` ne contient aucune section `build:` : il télécharge
+uniquement les images publiées sur Docker Hub. Les services non publiés (Candidature, Meeting,
+Notification) n'y figurent pas.
+
 ## Tests
 
 ```powershell
@@ -297,4 +424,6 @@ mvn test
       `documentation/screenshots/rabbitmq-candidat-console.png`,
       `documentation/screenshots/rabbitmq-queue.png`.
 - [ ] **Collection Postman** : `documentation/postman/Atelier_API_Gateway.postman_collection.json`.
+- [ ] **Docker Compose** : `docker-compose.yml`, `docker-compose.killercoda.yml`, Dockerfiles des modules.
+- [ ] **Images Docker Hub** : `safaattia/eureka:1.0`, `safaattia/gateway:1.0`, `safaattia/candidat:1.0`, `safaattia/job:1.0`.
 - [ ] Projet poussé sur GitHub.

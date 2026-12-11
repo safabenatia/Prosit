@@ -1,0 +1,189 @@
+name: prosit-microservices
+
+# Stack Docker Compose du projet (atelier "Application multi-conteneurs").
+#
+# Services dont l'image est publiee sur Docker Hub (compte safaattia) :
+#   eureka-server, gateway, candidat, job
+# Les autres services (candidature, meeting, notification) restent dans le
+# compose mais ne sont pas publies (stack reduite, cf. README).
+#
+# Ordre de demarrage : MySQL / RabbitMQ / Keycloak -> Eureka -> Candidat -> Job -> Gateway.
+
+services:
+
+  eureka-server:
+    build: ./backend/backend/eureka
+    image: safaattia/eureka:1.0
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+    networks:
+      - prosit-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    ports:
+      - "3306:3306"
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=job_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - prosit-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - prosit-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: keycloak
+    restart: always
+    command: start-dev --http-port=8099
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HOSTNAME_STRICT=false
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./data/keycloak:/opt/keycloak/data
+    networks:
+      - prosit-net
+
+  candidat:
+    build: ./backend/backend/microservices/candidat
+    image: safaattia/candidat:1.0
+    container_name: candidat
+    ports:
+      - "8081:8081"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - JOB_SERVICE_URL=http://job:8082
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+    networks:
+      - prosit-net
+
+  job:
+    build: ./backend/backend/microservices/job
+    image: safaattia/job:1.0
+    container_name: job
+    ports:
+      - "8082:8082"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/job_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+    networks:
+      - prosit-net
+
+  gateway:
+    build: ./backend/backend/gateway
+    image: safaattia/gateway:1.0
+    container_name: gateway
+    ports:
+      - "8086:8086"
+    depends_on:
+      - eureka-server
+      - candidat
+      - job
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+    networks:
+      - prosit-net
+
+  candidature:
+    build: ./backend/backend/microservices/canditature
+    container_name: candidature
+    ports:
+      - "8085:8085"
+    depends_on:
+      - eureka-server
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+    networks:
+      - prosit-net
+
+  meeting:
+    build: ./backend/backend/microservices/meeting
+    container_name: meeting
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+    environment:
+      - PORT=8083
+      - HOST=meeting
+      - IP_ADDR=meeting
+      - EUREKA_HOST=eureka-server
+      - EUREKA_PORT=8761
+      - KEYCLOAK_JWKS_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+      - KEYCLOAK_ISSUER=http://localhost:8099/realms/Job_Board_Realm
+    networks:
+      - prosit-net
+
+  notification:
+    build: ./backend/backend/microservices/notification
+    container_name: notification
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+    environment:
+      - PORT=8084
+      - HOST=notification
+      - EUREKA_SERVER=http://eureka-server:8761/eureka
+      - KEYCLOAK_JWKS_URI=http://keycloak:8099/realms/Job_Board_Realm/protocol/openid-connect/certs
+      - KEYCLOAK_ISSUER=http://localhost:8099/realms/Job_Board_Realm
+    networks:
+      - prosit-net
+
+volumes:
+  mysql_data:
+
+networks:
+  prosit-net:
+    driver: bridge
